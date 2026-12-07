@@ -1,0 +1,8 @@
+{
+  "name": "Vibes",
+  "description": "University-exclusive 18+ dating platform powered by social discovery, AI matchmaking, and curated real-world date experiences.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
