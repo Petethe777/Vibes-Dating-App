@@ -13,10 +13,10 @@ interface AiPopupModalProps {
 
 const QUICK_PROMPTS = [
   'Find women near me into film, art, or coffee',
-  'Students who love fitness and sunrise hikes',
+  'People who love fitness and sunrise hikes',
   'People interested in entrepreneurship and music',
   'Find someone looking for casual dating nearby',
-  'What is happening around my university this weekend?',
+  'What is happening around Cape Town this weekend?',
   'Help me find a date planner for a sunset picnic',
 ];
 
@@ -73,7 +73,7 @@ export function AiPopupModal({
             <div>
               <h2 className="font-display text-xl text-white">Tell Vibes AI What You Want</h2>
               <p className="text-xs text-zinc-400">
-                Describe who or what you are looking for — the video feed will filter to matching contacts
+                Tell Vibes AI what content or people you want — your feed updates with matching reels and creators
               </p>
             </div>
           </div>
@@ -102,7 +102,7 @@ export function AiPopupModal({
               autoFocus
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="e.g. Women near UCT into running and indie music..."
+              placeholder="e.g. Live music reels, sunrise hikes, or creators into 35mm film..."
               className="flex-1 px-4 py-3 rounded-xl bg-[#1A1A20] border border-white/15 text-sm text-white focus:outline-none focus:border-[#E85D75]"
             />
             <button
@@ -135,7 +135,7 @@ export function AiPopupModal({
 
           {loading && (
             <div className="p-5 rounded-2xl bg-[#1A1A20] border border-white/10 text-xs text-zinc-400 animate-pulse">
-              Matching verified 18+ student video profiles, communities, and events...
+              Matching 18+ video profiles, communities, and local events...
             </div>
           )}
 

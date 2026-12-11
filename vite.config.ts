@@ -21,10 +21,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: '/',
-          name: 'Vibes — University Dating & Social Discovery',
+          name: 'Vibes — Video Dating & Social Discovery',
           short_name: 'Vibes',
           description:
-            '18+ university-exclusive video dating, AI discovery, and curated date experiences.',
+            '18+ video-first dating, multi-feed discovery, AI matchmaking, and curated date experiences.',
           theme_color: '#09090B',
           background_color: '#09090B',
           display: 'standalone',

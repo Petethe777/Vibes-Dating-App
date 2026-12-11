@@ -16,11 +16,14 @@ import type {
   SafetyReport,
   SocialPost,
   SocialVideo,
+  StudentVerificationRequest,
   UniversityDomain,
   UserAccount,
 } from '../types/vibes';
+import { handleStaticApiFallback } from './staticFallback';
 
 let memoryToken: string | null = null;
+let staticFallbackMode = false;
 
 export function setAuthToken(token: string | null): void {
   memoryToken = token;
@@ -31,6 +34,10 @@ export function getAuthToken(): string | null {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (staticFallbackMode) {
+    return handleStaticApiFallback<T>(path, options, memoryToken);
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...((options.headers as Record<string, string>) || {}),
@@ -39,12 +46,29 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.Authorization = `Bearer ${memoryToken}`;
   }
 
-  const res = await fetch(path, { ...options, headers });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+  try {
+    const res = await fetch(path, { ...options, headers });
+    const contentType = res.headers.get('content-type') || '';
+
+    // Static hosts (e.g., Cloudflare Pages) return 404/405 or text/html SPA fallback for /api/* routes
+    if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+      staticFallbackMode = true;
+      return handleStaticApiFallback<T>(path, options, memoryToken);
+    }
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+    }
+    return data as T;
+  } catch (err) {
+    // Network / offline fallback when backend is unreachable
+    if (err instanceof TypeError) {
+      staticFallbackMode = true;
+      return handleStaticApiFallback<T>(path, options, memoryToken);
+    }
+    throw err;
   }
-  return data as T;
 }
 
 export interface DiscoverCandidate {
@@ -117,13 +141,23 @@ export const api = {
   getUniversities: () => request<{ universities: UniversityDomain[] }>('/api/universities'),
 
   requestOtp: (email: string) =>
-    request<{ sent: boolean; university: UniversityDomain; previewVerificationCode: string; notice: string }>(
-      '/api/auth/request-otp',
-      { method: 'POST', body: JSON.stringify({ email }) }
-    ),
+    request<{
+      sent: boolean;
+      verificationMode: string;
+      university: UniversityDomain | null;
+      deliveryMode: 'resend' | 'brevo' | 'preview';
+      previewVerificationCode?: string;
+      notice: string;
+    }>('/api/auth/request-otp', { method: 'POST', body: JSON.stringify({ email }) }),
 
   register: (payload: Record<string, unknown>) =>
-    request<{ token: string; user: UserAccount }>('/api/auth/register', {
+    request<{
+      pendingVerification?: boolean;
+      token?: string;
+      user?: UserAccount;
+      request?: { id: string; status: string; institutionName: string; email: string };
+      message?: string;
+    }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
@@ -364,9 +398,11 @@ export const api = {
       campaigns: AdCampaign[];
       listings: MarketplaceListing[];
       auditLogs: AuditLogEntry[];
+      verificationRequests: StudentVerificationRequest[];
       participationConfig: ParticipationConfig;
       metrics: {
         totalStudents: number;
+        pendingVerifications: number;
         activeMatches: number;
         openReports: number;
         totalBookings: number;
@@ -374,6 +410,15 @@ export const api = {
         platformCommissionZar: number;
       };
     }>('/api/admin/overview'),
+
+  reviewVerification: (
+    id: string,
+    payload: { decision: 'approve' | 'reject'; addDomainToAllowlist?: boolean; rejectionReason?: string }
+  ) =>
+    request<{ verificationRequest: StudentVerificationRequest; universities: UniversityDomain[] }>(
+      `/api/admin/verifications/${id}/review`,
+      { method: 'POST', body: JSON.stringify(payload) }
+    ),
 
   addUniversity: (payload: { name: string; shortName: string; domain: string; country: string; campuses: string[] }) =>
     request<{ university: UniversityDomain }>('/api/admin/universities', { method: 'POST', body: JSON.stringify(payload) }),

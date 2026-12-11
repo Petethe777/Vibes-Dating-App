@@ -19,6 +19,7 @@ export interface UniversityDomain {
   campuses: string[];
   active: boolean;
   addedAt: string;
+  launchTier?: 'launch_campus' | 'global_catalog';
 }
 
 export interface DiscoveryPreferences {
@@ -83,6 +84,26 @@ export interface UserAccount extends PublicProfile {
   blockedUserIds: string[];
   followingUserIds: string[];
   joinedCommunityIds: string[];
+  verificationMethod?: 'allowlist_otp' | 'student_card_manual';
+}
+
+export interface StudentVerificationRequest {
+  id: string;
+  userId: string;
+  email: string;
+  displayName: string;
+  age: number;
+  institutionName: string;
+  country: string;
+  requestedDomain?: string;
+  campus: string;
+  documentType: 'student_id_card' | 'proof_of_registration';
+  studentCardImageDataUrl: string;
+  status: 'pending' | 'approved' | 'rejected';
+  rejectionReason?: string;
+  reviewedBy?: string;
+  createdAt: string;
+  reviewedAt?: string;
 }
 
 export interface LikeRecord {

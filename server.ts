@@ -6,7 +6,18 @@ import dotenv from 'dotenv';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import { runAiDiscovery } from './src/server/aiService.ts';
-import { isEligibleAdult, moderateTextContent, validateSafeImageUrl } from './src/server/moderation.ts';
+import { sendOtpEmail } from './src/server/emailService.ts';
+import {
+  extractEmailDomain,
+  isBlockedAlumniOrPublicDomain,
+  isDisposableEmail,
+  isEligibleAdult,
+  isValidEmailSyntax,
+  isValidUniversityHostname,
+  moderateTextContent,
+  validateSafeDocumentImageDataUrl,
+  validateSafeImageUrl,
+} from './src/server/moderation.ts';
 import {
   awardParticipationPoints,
   checkAndRecordPostCooldown,
@@ -26,6 +37,7 @@ import type {
   BookingRecord,
   MarketplaceCategory,
   RelationshipIntention,
+  StudentVerificationRequest,
   UserAccount,
   UserRole,
 } from './src/types/vibes.ts';
@@ -71,6 +83,11 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
   if (!user) {
     return res.status(401).json({ error: 'Account not found.' });
   }
+  if (user.accountStatus === 'pending_verification') {
+    return res.status(403).json({
+      error: 'Your student verification is still pending Trust & Safety review.',
+    });
+  }
   if (user.accountStatus === 'banned' || user.accountStatus === 'suspended') {
     return res.status(403).json({ error: `Account is currently ${user.accountStatus}. Contact trust@vibescampus.app.` });
   }
@@ -107,7 +124,7 @@ async function startServer() {
   const httpServer = http.createServer(app);
   const PORT = Number(process.env.PORT ?? 3000);
 
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '2mb' }));
 
   // Health
   app.get('/api/health', (_req, res) => {
@@ -120,38 +137,45 @@ async function startServer() {
     res.json({ universities: db.universities.filter((u) => u.active) });
   });
 
-  // Request one-time university email verification code
-  app.post('/api/auth/request-otp', rateLimit(10, 60_000), (req, res) => {
+  // Request one-time email verification code (open to everyone 18+ — no university domain required)
+  app.post('/api/auth/request-otp', rateLimit(10, 60_000), async (req, res) => {
     const { email } = req.body as { email?: string };
-    if (!email || typeof email !== 'string' || !email.includes('@')) {
-      return res.status(400).json({ error: 'Please provide a valid university email address.' });
+    if (!email || typeof email !== 'string' || !isValidEmailSyntax(email)) {
+      return res.status(400).json({ error: 'Please provide a valid email address.' });
     }
-    const domain = email.split('@')[1]?.toLowerCase().trim();
+    const cleanEmail = email.toLowerCase().trim();
+    if (isDisposableEmail(cleanEmail)) {
+      return res.status(400).json({ error: 'Disposable burner emails are not accepted on Vibes.' });
+    }
+
     const db = getDb();
-    const university = db.universities.find((u) => u.active && u.domain.toLowerCase() === domain);
-    if (!university) {
-      return res.status(400).json({
-        error: `Domain "@${domain}" is not an approved university domain yet. Allowed domains include ${db.universities
-          .filter((u) => u.active)
-          .map((u) => u.domain)
-          .join(', ')}.`,
+    const existing = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (existing) {
+      return res.status(409).json({ error: 'An account with this email already exists. Please sign in.' });
+    }
+
+    const domain = extractEmailDomain(cleanEmail);
+    const matchedUniversity = db.universities.find((u) => u.active && u.domain.toLowerCase() === domain) ?? null;
+
+    const code = createOtpChallenge(cleanEmail);
+    try {
+      const delivery = await sendOtpEmail(cleanEmail, code, matchedUniversity?.name || 'Vibes Community');
+      return res.json({
+        sent: true,
+        verificationMode: 'open_email',
+        university: matchedUniversity,
+        deliveryMode: delivery.deliveryMode,
+        previewVerificationCode: delivery.previewVerificationCode,
+        notice: delivery.notice,
+      });
+    } catch (err) {
+      return res.status(502).json({
+        error: err instanceof Error ? `Could not deliver OTP email: ${err.message}` : 'Email delivery failed.',
       });
     }
-    const existing = db.users.find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
-    if (existing) {
-      return res.status(409).json({ error: 'An account with this university email already exists. Please sign in.' });
-    }
-
-    const code = createOtpChallenge(email);
-    return res.json({
-      sent: true,
-      university,
-      previewVerificationCode: code,
-      notice: `One-time verification code generated for ${email}.`,
-    });
   });
 
-  // Full registration with university OTP + independent 18+ eligibility + POPIA consent
+  // Open registration for everyone aged 18+ with email OTP + POPIA consent
   app.post('/api/auth/register', rateLimit(10, 60_000), (req, res) => {
     const body = req.body as {
       email?: string;
@@ -160,10 +184,12 @@ async function startServer() {
       displayName?: string;
       dateOfBirth?: string;
       gender?: string;
-      universityId?: string;
-      campus?: string;
+      cityArea?: string;
+      affiliation?: string;
       degree?: string;
       yearOfStudy?: string;
+      universityId?: string;
+      campus?: string;
       bio?: string;
       intentions?: RelationshipIntention[];
       interests?: string[];
@@ -182,28 +208,37 @@ async function startServer() {
       return res.status(400).json({ error: 'Password must be at least 8 characters.' });
     }
 
-    const otpOk = verifyOtpChallenge(body.email, body.otpCode);
-    if (!otpOk) {
-      return res.status(400).json({ error: 'Invalid or expired university verification code.' });
+    const cleanEmail = body.email.toLowerCase().trim();
+    if (!isValidEmailSyntax(cleanEmail) || isDisposableEmail(cleanEmail)) {
+      return res.status(400).json({ error: 'Please provide a valid non-disposable email address.' });
+    }
+
+    const db = getDb();
+    if (db.users.some((u) => u.email.toLowerCase() === cleanEmail)) {
+      return res.status(409).json({ error: 'An account with this email already exists.' });
     }
 
     const ageCheck = isEligibleAdult(body.dateOfBirth);
     if (!ageCheck.valid) {
       return res.status(403).json({
-        error: 'Independent age verification failed: Vibes is strictly restricted to university students aged 18 and older.',
+        error: 'Independent age verification failed: Vibes is strictly restricted to adults aged 18 and older.',
       });
     }
 
-    const bioMod = moderateTextContent(body.bio || 'Verified university student on Vibes.');
+    const bioMod = moderateTextContent(body.bio || 'Here for real connections, great conversations, and memorable plans.');
     if (!bioMod.allowed) {
       return res.status(400).json({ error: bioMod.reason });
     }
 
-    const db = getDb();
-    const uni = db.universities.find((u) => u.id === body.universityId && u.active);
-    if (!uni) {
-      return res.status(400).json({ error: 'Please select an approved university.' });
+    const otpOk = verifyOtpChallenge(cleanEmail, body.otpCode);
+    if (!otpOk) {
+      return res.status(400).json({ error: 'Invalid or expired email verification code.' });
     }
+
+    const domain = extractEmailDomain(cleanEmail);
+    const matchedUni = db.universities.find((u) => u.active && u.domain.toLowerCase() === domain);
+    const cityArea = (body.cityArea || body.campus || matchedUni?.campuses[0] || 'Cape Town').trim().slice(0, 60);
+    const affiliation = (body.affiliation || matchedUni?.name || 'Vibes Community').trim().slice(0, 100);
 
     const intentions: RelationshipIntention[] =
       Array.isArray(body.intentions) && body.intentions.length > 0 ? body.intentions : ['dating', 'social_connections'];
@@ -213,33 +248,33 @@ async function startServer() {
       role: 'student',
       accountStatus: 'active',
       displayName: body.displayName.trim().slice(0, 40),
-      email: body.email.toLowerCase().trim(),
+      email: cleanEmail,
       dateOfBirth: body.dateOfBirth,
       age: ageCheck.age,
       gender: body.gender || 'Woman',
-      universityId: uni.id,
-      universityName: uni.name,
-      campus: body.campus || uni.campuses[0] || 'Main Campus',
-      degree: (body.degree || 'Undergraduate Studies').slice(0, 80),
-      yearOfStudy: body.yearOfStudy || '2nd Year',
-      bio: (body.bio || 'Here for genuine campus connections, good coffee, and memorable weekend plans.').slice(0, 400),
-      interests: Array.isArray(body.interests) && body.interests.length > 0 ? body.interests.slice(0, 8) : ['Student Life', 'Music', 'Food'],
-      hobbies: ['Campus walks', 'Coffee'],
+      universityId: matchedUni?.id || 'open_community',
+      universityName: affiliation,
+      campus: cityArea,
+      degree: (body.degree || 'Community Member').slice(0, 80),
+      yearOfStudy: body.yearOfStudy || 'Member',
+      bio: (body.bio || 'Here for genuine connections, good coffee, and memorable weekend plans.').slice(0, 400),
+      interests: Array.isArray(body.interests) && body.interests.length > 0 ? body.interests.slice(0, 8) : ['Music', 'Food', 'Travel'],
+      hobbies: ['Coffee', 'Live music'],
       lifestyle: {
         socialEnergy: 'Balanced',
-        weekends: 'Campus socials & exploring',
+        weekends: 'Socials, food spots & exploring',
         smoking: 'Never',
         fitness: 'Active',
       },
       intentions,
       visibleIntentions: intentions.filter((i) => i !== 'friends_with_benefits'),
-      preferredConnectionTypes: ['Coffee dates', 'Campus events'],
-      approximateArea: uni.campuses[0] || 'Campus Area',
+      preferredConnectionTypes: ['Coffee dates', 'Live events'],
+      approximateArea: cityArea,
       approximateDistanceKm: 2,
       photos: [],
       avatarColor: '#E85D75',
       ageVerified: true,
-      universityVerified: true,
+      universityVerified: Boolean(matchedUni),
       participationScore: 10,
       dailyDiscoveryUsed: 0,
       dailyDiscoveryBaseLimit: db.participationConfig.baseDailyDiscoveryLimit,
@@ -265,6 +300,7 @@ async function startServer() {
       blockedUserIds: [],
       followingUserIds: [],
       joinedCommunityIds: ['c_student_life'],
+      verificationMethod: 'allowlist_otp',
     };
 
     db.users.push(newUser);
@@ -272,7 +308,7 @@ async function startServer() {
     saveDb();
 
     const token = createSession(newUser.id);
-    return res.status(201).json({ token, user: newUser });
+    return res.status(201).json({ pendingVerification: false, token, user: newUser });
   });
 
   // Email & password login
@@ -289,6 +325,17 @@ async function startServer() {
     const storedHash = db.passwordHashes[user.id];
     if (!storedHash || !verifyPassword(password, storedHash)) {
       return res.status(401).json({ error: 'Invalid credentials.' });
+    }
+    if (user.accountStatus === 'pending_verification') {
+      const latestReq = db.verificationRequests.find((r) => r.userId === user.id);
+      if (latestReq?.status === 'rejected') {
+        return res.status(403).json({
+          error: `Student card verification was declined: ${latestReq.rejectionReason || 'Please re-apply with clearer proof of enrolment.'}`,
+        });
+      }
+      return res.status(403).json({
+        error: 'Your student ID card is currently awaiting Trust & Safety review. Once approved, you can sign in immediately.',
+      });
     }
     if (user.accountStatus === 'banned' || user.accountStatus === 'suspended') {
       return res.status(403).json({ error: `Account is currently ${user.accountStatus}.` });
@@ -393,7 +440,7 @@ async function startServer() {
   app.get('/api/videos/feed', requireAuth, (req: AuthedRequest, res) => {
     const me = req.currentUser!;
     const db = getDb();
-    const tab = String(req.query.tab ?? 'for_you');
+    const tab = req.query.tab === 'following' ? 'following' : 'for_you';
     const authorIdsParam = typeof req.query.authorIds === 'string' && req.query.authorIds.trim()
       ? req.query.authorIds.split(',').map((id) => id.trim()).filter(Boolean)
       : null;
@@ -410,15 +457,61 @@ async function startServer() {
       if (authorIdsParam && !authorIdsParam.includes(author.id)) {
         return false;
       }
-      if (tab === 'my_university' && author.universityId !== me.universityId) return false;
-      if (tab === 'following' && !me.followingUserIds.includes(author.id) && author.id !== me.id) return false;
+      if (tab === 'following' && !me.followingUserIds.includes(author.id) && author.id !== me.id) {
+        return false;
+      }
       return true;
     });
 
-    // If AI filtered to specific contacts, prioritize their intro profile videos first
+    // For You algorithm: rank by user interests/hobbies, communities from liked videos, followed creators, and engagement
+    const userSignalPhrases = [...me.interests, ...me.hobbies]
+      .map((s) => s.toLowerCase().trim())
+      .filter(Boolean);
+    const userSignalTokens = Array.from(
+      new Set(
+        userSignalPhrases
+          .flatMap((phrase) => phrase.split(/[\s,&/]+/))
+          .filter((token) => token.length > 2)
+      )
+    );
+    const likedCommunities = new Set(
+      db.videos
+        .filter((vid) => vid.likeUserIds.includes(me.id))
+        .map((vid) => vid.communityName.toLowerCase())
+    );
+
+    const scoreVideoForUser = (v: (typeof db.videos)[number]) => {
+      const author = db.users.find((u) => u.id === v.authorId)!;
+      const haystack = `${v.communityName} ${v.title} ${v.caption} ${author.interests.join(' ')} ${author.hobbies.join(' ')}`.toLowerCase();
+      let score = 0;
+
+      for (const phrase of userSignalPhrases) {
+        if (haystack.includes(phrase)) score += 25;
+      }
+      for (const token of userSignalTokens) {
+        if (haystack.includes(token)) score += 8;
+      }
+      if (likedCommunities.has(v.communityName.toLowerCase())) score += 22;
+      if (me.followingUserIds.includes(author.id)) score += 12;
+      if (v.isIntroProfileVideo) score += 6;
+      score += Math.min(18, v.likeUserIds.length * 2 + Math.floor(v.viewCount / 150));
+
+      return score;
+    };
+
     const ordered = authorIdsParam
-      ? [...visibleVideos].sort((a, b) => Number(b.isIntroProfileVideo) - Number(a.isIntroProfileVideo))
-      : visibleVideos;
+      ? [...visibleVideos].sort(
+          (a, b) =>
+            Number(b.isIntroProfileVideo) - Number(a.isIntroProfileVideo) ||
+            scoreVideoForUser(b) - scoreVideoForUser(a)
+        )
+      : tab === 'following'
+        ? [...visibleVideos].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        : [...visibleVideos].sort(
+            (a, b) =>
+              scoreVideoForUser(b) - scoreVideoForUser(a) ||
+              b.createdAt.localeCompare(a.createdAt)
+          );
 
     const items = ordered.map((video) => {
       const author = db.users.find((u) => u.id === video.authorId)!;
@@ -573,7 +666,7 @@ async function startServer() {
         if (alreadyLikedIds.has(u.id)) return false;
         if (u.age < minAge || u.age > maxAge) return false;
         if (u.approximateDistanceKm > maxDistance) return false;
-        if (!crossUni && u.universityId !== me.universityId) return false;
+        if (!crossUni && me.universityId !== 'open_community' && u.universityId !== me.universityId) return false;
         if (filterIntention && !u.intentions.includes(filterIntention)) return false;
         if (filterInterest && !u.interests.some((i) => i.toLowerCase() === filterInterest.toLowerCase())) return false;
         return true;
@@ -592,7 +685,9 @@ async function startServer() {
       (c) =>
         (c.status === 'active_trial' || c.status === 'active_contract') &&
         c.placement === 'discovery_card' &&
-        c.targetUniversityIds.includes(me.universityId)
+        (c.targetUniversityIds.length === 0 ||
+          me.universityId === 'open_community' ||
+          c.targetUniversityIds.includes(me.universityId))
     );
 
     res.json({
@@ -788,8 +883,8 @@ async function startServer() {
 
     let posts = db.posts.filter((p) => !me.blockedUserIds.includes(p.authorId));
 
-    if (tab === 'university') {
-      posts = posts.filter((p) => p.universityId === me.universityId);
+    if (tab === 'university' || tab === 'local') {
+      posts = posts.filter((p) => me.universityId === 'open_community' || p.universityId === me.universityId);
     } else if (tab === 'following') {
       posts = posts.filter((p) => me.followingUserIds.includes(p.authorId) || p.authorId === me.id);
     } else if (tab === 'trending') {
@@ -804,7 +899,9 @@ async function startServer() {
       (c) =>
         (c.status === 'active_trial' || c.status === 'active_contract') &&
         c.placement === 'social_feed' &&
-        c.targetUniversityIds.includes(me.universityId)
+        (c.targetUniversityIds.length === 0 ||
+          me.universityId === 'open_community' ||
+          c.targetUniversityIds.includes(me.universityId))
     );
     if (sponsoredPost) {
       sponsoredPost.impressions += 1;
@@ -1525,9 +1622,11 @@ async function startServer() {
       campaigns: db.campaigns,
       listings: db.listings,
       auditLogs: db.auditLogs,
+      verificationRequests: db.verificationRequests,
       participationConfig: db.participationConfig,
       metrics: {
-        totalStudents: db.users.filter((u) => u.role === 'student').length,
+        totalStudents: db.users.filter((u) => u.role === 'student' && u.accountStatus === 'active').length,
+        pendingVerifications: db.verificationRequests.filter((v) => v.status === 'pending').length,
         activeMatches: db.matches.filter((m) => m.status === 'active').length,
         openReports: db.reports.filter((r) => r.status === 'open').length,
         totalBookings: db.bookings.length,
@@ -1535,6 +1634,96 @@ async function startServer() {
         platformCommissionZar: db.bookings.reduce((sum, b) => sum + b.platformCommissionZar, 0),
       },
     });
+  });
+
+  app.post('/api/admin/verifications/:id/review', requireAuth, requireRole('admin'), (req: AuthedRequest, res) => {
+    const db = getDb();
+    const requestRecord = db.verificationRequests.find((r) => r.id === req.params.id);
+    if (!requestRecord) {
+      return res.status(404).json({ error: 'Verification request not found.' });
+    }
+    const { decision, addDomainToAllowlist, rejectionReason } = req.body as {
+      decision?: 'approve' | 'reject';
+      addDomainToAllowlist?: boolean;
+      rejectionReason?: string;
+    };
+    if (decision !== 'approve' && decision !== 'reject') {
+      return res.status(400).json({ error: 'Decision must be approve or reject.' });
+    }
+
+    const nowIso = new Date().toISOString();
+    requestRecord.reviewedBy = req.currentUser!.id;
+    requestRecord.reviewedAt = nowIso;
+
+    const targetUser = db.users.find((u) => u.id === requestRecord.userId);
+
+    if (decision === 'approve') {
+      requestRecord.status = 'approved';
+      if (targetUser) {
+        targetUser.accountStatus = 'active';
+        targetUser.universityVerified = true;
+        targetUser.participationScore = Math.max(targetUser.participationScore, 10);
+        targetUser.dailyDiscoveryBonus = Math.max(targetUser.dailyDiscoveryBonus, 2);
+      }
+
+      if (addDomainToAllowlist && requestRecord.requestedDomain) {
+        const cleanDomain = requestRecord.requestedDomain.toLowerCase().trim().replace(/^@/, '');
+        if (isValidUniversityHostname(cleanDomain)) {
+          let existingUni = db.universities.find((u) => u.domain.toLowerCase() === cleanDomain);
+          if (!existingUni) {
+            existingUni = {
+              id: `uni_${crypto.randomUUID().slice(0, 6)}`,
+              name: requestRecord.institutionName,
+              shortName: requestRecord.institutionName
+                .split(/\s+/)
+                .map((w) => w[0])
+                .join('')
+                .toUpperCase()
+                .slice(0, 10) || 'UNI',
+              domain: cleanDomain,
+              country: requestRecord.country || 'South Africa',
+              campuses: [requestRecord.campus || 'Main Campus'],
+              active: true,
+              launchTier: 'global_catalog',
+              addedAt: nowIso,
+            };
+            db.universities.push(existingUni);
+            addAudit(
+              req.currentUser!,
+              'ADD_UNIVERSITY_DOMAIN',
+              'university',
+              existingUni.id,
+              `Auto-added @${cleanDomain} from approved student card`
+            );
+          }
+          if (targetUser) {
+            targetUser.universityId = existingUni.id;
+          }
+        }
+      }
+
+      addAudit(
+        req.currentUser!,
+        'APPROVE_STUDENT_CARD',
+        'verification',
+        requestRecord.id,
+        `Approved ${requestRecord.displayName} (${requestRecord.institutionName})`
+      );
+    } else {
+      requestRecord.status = 'rejected';
+      requestRecord.rejectionReason =
+        rejectionReason?.trim() || 'Document could not confirm active 18+ student enrolment.';
+      addAudit(
+        req.currentUser!,
+        'REJECT_STUDENT_CARD',
+        'verification',
+        requestRecord.id,
+        requestRecord.rejectionReason
+      );
+    }
+
+    saveDb();
+    return res.json({ verificationRequest: requestRecord, universities: db.universities });
   });
 
   app.post('/api/admin/universities', requireAuth, requireRole('admin'), (req: AuthedRequest, res) => {
@@ -1548,6 +1737,9 @@ async function startServer() {
     };
     if (!name || !domain) return res.status(400).json({ error: 'University name and email domain are required.' });
     const cleanDomain = domain.toLowerCase().trim().replace(/^@/, '');
+    if (!isValidUniversityHostname(cleanDomain)) {
+      return res.status(400).json({ error: 'Please provide an official university hostname (no Gmail or alumni domains).' });
+    }
     if (db.universities.some((u) => u.domain === cleanDomain)) {
       return res.status(409).json({ error: 'Domain already registered.' });
     }
@@ -1559,6 +1751,7 @@ async function startServer() {
       country: (country || 'South Africa').trim(),
       campuses: Array.isArray(campuses) && campuses.length > 0 ? campuses : ['Main Campus'],
       active: true,
+      launchTier: 'global_catalog' as const,
       addedAt: new Date().toISOString(),
     };
     db.universities.push(uni);

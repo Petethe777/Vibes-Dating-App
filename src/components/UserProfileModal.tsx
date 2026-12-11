@@ -200,7 +200,10 @@ export function UserProfileModal({
                       <span className="text-zinc-400">{data.profile.campus}</span>
                     </div>
                     <div className="text-xs text-zinc-400">
-                      {data.profile.degree} · {data.profile.yearOfStudy}
+                      {data.profile.degree}
+                      {data.profile.yearOfStudy && data.profile.yearOfStudy !== 'Member'
+                        ? ` · ${data.profile.yearOfStudy}`
+                        : ''}
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-zinc-400 pt-0.5">
                       <MapPin className="w-3.5 h-3.5 text-[#E85D75]" />

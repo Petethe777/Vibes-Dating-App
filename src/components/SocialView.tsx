@@ -21,7 +21,7 @@ interface SocialViewProps {
 }
 
 export function SocialView({ currentUser, onUserRefresh, onNavigateMarketplace }: SocialViewProps) {
-  const [tab, setTab] = useState<'main' | 'university' | 'following' | 'trending'>('main');
+  const [tab, setTab] = useState<'main' | 'local' | 'following' | 'trending'>('main');
   const [communityId, setCommunityId] = useState<string>('all');
   const [posts, setPosts] = useState<SocialPost[]>([]);
   const [communities, setCommunities] = useState<Community[]>([]);
@@ -157,7 +157,7 @@ export function SocialView({ currentUser, onUserRefresh, onNavigateMarketplace }
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
         <div>
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-white tracking-tight">
-            Campus Social & Communities
+            Social &amp; Communities
           </h1>
           <p className="text-sm text-zinc-400 mt-1.5">
             Discover personalities through ideas, communities, and events — genuine posts earn extra daily discovery
@@ -168,7 +168,7 @@ export function SocialView({ currentUser, onUserRefresh, onNavigateMarketplace }
           {(
             [
               ['main', 'Main Feed'],
-              ['university', 'My University'],
+              ['local', 'Local Area'],
               ['following', 'Following'],
               ['trending', 'Trending'],
             ] as const

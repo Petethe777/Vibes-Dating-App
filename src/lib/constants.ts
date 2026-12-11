@@ -46,13 +46,13 @@ export const ALL_INTERESTS = [
 export const DEMO_PERSONAS = [
   {
     id: 'u_demo_student',
-    label: 'Thabo M. (Student)',
-    subtitle: 'UCT Honours · Dating & Social',
+    label: 'Thabo M. (Member)',
+    subtitle: 'Cape Town · Dating & Social',
   },
   {
     id: 'u_zandi',
-    label: 'Zandi N. (Student)',
-    subtitle: 'UCT Fine Art · Active Creator',
+    label: 'Zandi N. (Creator)',
+    subtitle: 'Fine Art & 35mm · Active Creator',
   },
   {
     id: 'u_planner_1',

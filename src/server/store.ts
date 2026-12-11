@@ -42,6 +42,27 @@ export function getDb(): PlatformDatabase {
             if (!existingIds.has(sv.id)) parsed.videos.push(sv);
           }
         }
+        // Backfill expanded 5 target launch campuses & global allowlist domains
+        const existingUniDomains = new Set(parsed.universities.map((u) => u.domain.toLowerCase()));
+        for (const su of seeded.universities) {
+          if (!existingUniDomains.has(su.domain.toLowerCase())) {
+            parsed.universities.push(su);
+          } else {
+            const existingUni = parsed.universities.find((u) => u.domain.toLowerCase() === su.domain.toLowerCase());
+            if (existingUni && !existingUni.launchTier && su.launchTier) {
+              existingUni.launchTier = su.launchTier;
+            }
+          }
+        }
+        // Backfill student card verification queue & sample pending user
+        if (!Array.isArray(parsed.verificationRequests)) {
+          parsed.verificationRequests = seeded.verificationRequests;
+        }
+        const pendingUserSeed = seeded.users.find((u) => u.id === 'u_pending_demo');
+        if (pendingUserSeed && !parsed.users.some((u) => u.id === 'u_pending_demo')) {
+          parsed.users.push(pendingUserSeed);
+          parsed.passwordHashes[pendingUserSeed.id] = seeded.passwordHashes[pendingUserSeed.id];
+        }
         dbInstance = parsed;
         return dbInstance;
       }

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Check, Lock, ShieldCheck, X } from 'lucide-react';
+import { Check, Lock, Mail, ShieldCheck, X } from 'lucide-react';
 import { api, setAuthToken } from '../lib/api';
 import { ALL_INTERESTS, DEMO_PERSONAS, INTENTION_LABELS } from '../lib/constants';
-import type { RelationshipIntention, UniversityDomain, UserAccount } from '../types/vibes';
+import type { RelationshipIntention, UserAccount } from '../types/vibes';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface AuthOnboardingModalProps {
@@ -21,26 +21,25 @@ export function AuthOnboardingModal({
   initialMode = 'register',
 }: AuthOnboardingModalProps) {
   const [mode, setMode] = useState<'demo' | 'register' | 'login'>(initialMode);
-  const [universities, setUniversities] = useState<UniversityDomain[]>([]);
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   // Login state
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
 
-  // Registration state
+  // Open 18+ Registration state
   const [email, setEmail] = useState('');
   const [otpRequested, setOtpRequested] = useState(false);
+  const [deliveryMode, setDeliveryMode] = useState<'resend' | 'brevo' | 'preview'>('preview');
+  const [deliveryNotice, setDeliveryNotice] = useState('');
   const [previewOtp, setPreviewOtp] = useState('');
   const [otpCode, setOtpCode] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [dateOfBirth, setDateOfBirth] = useState('2004-06-15');
+  const [dateOfBirth, setDateOfBirth] = useState('2002-06-15');
   const [gender, setGender] = useState('Woman');
-  const [selectedUni, setSelectedUni] = useState<UniversityDomain | null>(null);
-  const [campus, setCampus] = useState('');
-  const [degree, setDegree] = useState('');
-  const [yearOfStudy, setYearOfStudy] = useState('2nd Year');
+  const [cityArea, setCityArea] = useState('');
+  const [affiliation, setAffiliation] = useState('');
   const [bio, setBio] = useState('');
   const [intentions, setIntentions] = useState<RelationshipIntention[]>(['dating', 'social_connections']);
   const [interests, setInterests] = useState<string[]>(['Music', 'Food', 'Travel']);
@@ -54,10 +53,7 @@ export function AuthOnboardingModal({
   useEffect(() => {
     if (!open) return;
     setMode(initialMode);
-    api
-      .getUniversities()
-      .then((res) => setUniversities(res.universities))
-      .catch(() => {});
+    setError('');
   }, [open, initialMode]);
 
   if (!open) return null;
@@ -67,9 +63,11 @@ export function AuthOnboardingModal({
     setError('');
     try {
       const res = await api.demoSwitch(userId);
-      setAuthToken(res.token);
-      onAuthenticated(res.user);
-      onClose();
+      if (res.token && res.user) {
+        setAuthToken(res.token);
+        onAuthenticated(res.user);
+        onClose();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to switch demo account.');
     } finally {
@@ -99,11 +97,11 @@ export function AuthOnboardingModal({
     try {
       const res = await api.requestOtp(email);
       setOtpRequested(true);
-      setPreviewOtp(res.previewVerificationCode);
-      setSelectedUni(res.university);
-      setCampus(res.university.campuses[0] ?? 'Main Campus');
+      setDeliveryMode(res.deliveryMode);
+      setDeliveryNotice(res.notice);
+      setPreviewOtp(res.previewVerificationCode ?? '');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not verify university domain.');
+      setError(err instanceof Error ? err.message : 'Could not send verification code.');
     } finally {
       setLoading(false);
     }
@@ -121,10 +119,8 @@ export function AuthOnboardingModal({
         displayName,
         dateOfBirth,
         gender,
-        universityId: selectedUni?.id,
-        campus,
-        degree,
-        yearOfStudy,
+        cityArea: cityArea.trim() || 'Cape Town',
+        affiliation: affiliation.trim() || 'Vibes Community',
         bio,
         intentions,
         interests,
@@ -132,9 +128,12 @@ export function AuthOnboardingModal({
         acceptedTerms,
         acceptedPopia,
       });
-      setAuthToken(res.token);
-      onAuthenticated(res.user);
-      onClose();
+
+      if (res.token && res.user) {
+        setAuthToken(res.token);
+        onAuthenticated(res.user);
+        onClose();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed.');
     } finally {
@@ -158,9 +157,9 @@ export function AuthOnboardingModal({
         <div className="w-10 h-1 rounded-full bg-zinc-700 mx-auto mt-2.5 sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
           <div>
-            <h2 className="font-display text-xl font-semibold text-white">Vibes Campus Verification</h2>
+            <h2 className="font-display text-xl font-semibold text-white">Join Vibes</h2>
             <p className="text-xs text-zinc-400 mt-0.5">
-              18+ university students only · POPIA compliant privacy controls
+              Open to everyone 18+ · Any email accepted · POPIA privacy controls
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -168,7 +167,7 @@ export function AuthOnboardingModal({
             {canClose && (
               <button
                 onClick={onClose}
-                aria-label="Close verification dialog"
+                aria-label="Close sign up dialog"
                 className="min-h-[44px] min-w-[44px] flex items-center justify-center text-zinc-400 hover:text-white rounded-lg"
               >
                 <X className="w-5 h-5" />
@@ -228,8 +227,8 @@ export function AuthOnboardingModal({
           {mode === 'demo' && (
             <div className="space-y-4">
               <div className="text-xs text-zinc-400 leading-relaxed">
-                Select a clearly labelled fictional demo persona below to explore student dating, date planning,
-                brand advertising, or trust and safety administration.
+                Select a clearly labelled fictional demo persona below to explore video profiles, date planning,
+                brand advertising, or moderation tools.
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {DEMO_PERSONAS.map((persona) => (
@@ -252,13 +251,13 @@ export function AuthOnboardingModal({
           {mode === 'login' && (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1.5">University Email</label>
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">Email Address</label>
                 <input
                   type="email"
                   required
                   value={loginEmail}
                   onChange={(e) => setLoginEmail(e.target.value)}
-                  placeholder="name@myuct.ac.za"
+                  placeholder="you@example.com"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A1A20] border border-white/10 text-sm text-white focus:outline-none focus:border-[#E85D75]"
                 />
               </div>
@@ -286,24 +285,30 @@ export function AuthOnboardingModal({
           {mode === 'register' && (
             <form onSubmit={handleRegister} className="space-y-5">
               <div className="flex items-center justify-between text-xs text-zinc-400 border-b border-white/10 pb-3">
-                <span className={step === 1 ? 'text-[#E85D75] font-semibold' : ''}>1. University Email & OTP</span>
-                <span className={step === 2 ? 'text-[#E85D75] font-semibold' : ''}>2. 18+ Eligibility & Campus</span>
-                <span className={step === 3 ? 'text-[#E85D75] font-semibold' : ''}>3. Intentions & POPIA</span>
+                <span className={step === 1 ? 'text-[#E85D75] font-semibold' : ''}>1. Email &amp; Password</span>
+                <span className={step === 2 ? 'text-[#E85D75] font-semibold' : ''}>2. 18+ Age &amp; City</span>
+                <span className={step === 3 ? 'text-[#E85D75] font-semibold' : ''}>3. Vibes &amp; Privacy</span>
               </div>
 
               {step === 1 && (
                 <div className="space-y-4">
+                  <div className="p-3.5 rounded-xl bg-[#1A1A20] border border-white/10 flex items-start gap-2.5 text-xs text-zinc-300">
+                    <Mail className="w-4 h-4 text-[#E85D75] shrink-0 mt-0.5" />
+                    <span>
+                      Vibes is open to everyone 18+. Use any personal or work email address (Gmail, Outlook, iCloud,
+                      etc.) to verify your account.
+                    </span>
+                  </div>
+
                   <div>
-                    <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                      Approved University Email
-                    </label>
+                    <label className="block text-xs font-medium text-zinc-300 mb-1.5">Email Address</label>
                     <div className="flex gap-2">
                       <input
                         type="email"
                         required
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        placeholder="you@myuct.ac.za"
+                        placeholder="you@gmail.com"
                         className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#1A1A20] border border-white/10 text-sm text-white focus:outline-none focus:border-[#E85D75]"
                       />
                       <button
@@ -312,23 +317,24 @@ export function AuthOnboardingModal({
                         onClick={handleRequestOtp}
                         className="px-4 py-2.5 rounded-xl bg-white text-[#09090B] text-xs font-semibold hover:bg-zinc-200 transition-colors whitespace-nowrap"
                       >
-                        Send Code
+                        {loading ? 'Sending...' : 'Send Code'}
                       </button>
                     </div>
-                    <p className="text-[11px] text-zinc-500 mt-1.5">
-                      Active domains: {universities.map((u) => `@${u.domain}`).join(' · ')}
-                    </p>
                   </div>
 
                   {otpRequested && (
-                    <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2">
+                    <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2.5">
                       <div className="flex items-center gap-2 text-xs text-emerald-300 font-medium">
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>Verified domain for {selectedUni?.name}</span>
+                        <ShieldCheck className="w-4 h-4 shrink-0" />
+                        <span>Email verification code ready</span>
                       </div>
-                      <p className="text-xs text-zinc-300">
-                        Preview OTP Code: <span className="font-mono-num font-bold text-white">{previewOtp}</span>
-                      </p>
+                      <p className="text-[11px] text-zinc-300">{deliveryNotice}</p>
+                      {deliveryMode === 'preview' && previewOtp && (
+                        <p className="text-xs text-zinc-200">
+                          Verification Code:{' '}
+                          <span className="font-mono-num font-bold text-white tracking-wider">{previewOtp}</span>
+                        </p>
+                      )}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         <input
                           type="text"
@@ -354,11 +360,11 @@ export function AuthOnboardingModal({
                   <div className="flex justify-end">
                     <button
                       type="button"
-                      disabled={!otpRequested || otpCode.length < 6 || password.length < 8}
+                      disabled={!otpRequested || otpCode.trim().length < 6 || password.length < 8}
                       onClick={() => setStep(2)}
                       className="px-5 py-2.5 rounded-xl bg-[#E85D75] disabled:opacity-40 text-white text-xs font-semibold"
                     >
-                      Continue to Age & Campus
+                      Continue
                     </button>
                   </div>
                 </div>
@@ -368,19 +374,19 @@ export function AuthOnboardingModal({
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">Display Name</label>
+                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">Display Name *</label>
                       <input
                         type="text"
                         required
                         value={displayName}
                         onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="First name + initial"
+                        placeholder="e.g. Jordan M."
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A1A20] border border-white/10 text-sm text-white"
                       />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-zinc-300 mb-1.5">
-                        Date of Birth (Independent 18+ Check)
+                        Date of Birth (18+ Required) *
                       </label>
                       <input
                         type="date"
@@ -391,18 +397,14 @@ export function AuthOnboardingModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">Campus</label>
-                      <select
-                        value={campus}
-                        onChange={(e) => setCampus(e.target.value)}
+                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">City / Neighborhood</label>
+                      <input
+                        type="text"
+                        value={cityArea}
+                        onChange={(e) => setCityArea(e.target.value)}
+                        placeholder="e.g. Cape Town, Joburg, London"
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A1A20] border border-white/10 text-sm text-white"
-                      >
-                        {(selectedUni?.campuses ?? ['Main Campus']).map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-zinc-300 mb-1.5">Gender</label>
@@ -416,36 +418,23 @@ export function AuthOnboardingModal({
                         <option value="Non-binary">Non-binary</option>
                       </select>
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">Degree / Faculty</label>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                        Work, Creative Field, or School (optional)
+                      </label>
                       <input
                         type="text"
-                        value={degree}
-                        onChange={(e) => setDegree(e.target.value)}
-                        placeholder="e.g. BSc Computer Science"
+                        value={affiliation}
+                        onChange={(e) => setAffiliation(e.target.value)}
+                        placeholder="e.g. Product Designer, Photographer, or University"
                         className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A1A20] border border-white/10 text-sm text-white"
                       />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-zinc-300 mb-1.5">Year of Study</label>
-                      <select
-                        value={yearOfStudy}
-                        onChange={(e) => setYearOfStudy(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#1A1A20] border border-white/10 text-sm text-white"
-                      >
-                        <option value="1st Year">1st Year</option>
-                        <option value="2nd Year">2nd Year</option>
-                        <option value="3rd Year">3rd Year</option>
-                        <option value="Honours">Honours</option>
-                        <option value="Masters / PhD">Masters / PhD</option>
-                      </select>
                     </div>
                   </div>
                   <div className="p-3 rounded-xl bg-[#1A1A20] border border-white/10 text-xs text-zinc-400 flex items-start gap-2.5">
                     <Lock className="w-4 h-4 text-[#D99B52] shrink-0 mt-0.5" />
                     <span>
-                      Possessing a university email alone does not confirm age or enrolment. Your date of birth is
-                      verified independently and never displayed publicly.
+                      Your date of birth is only used to verify you are 18 or older and is never shown publicly.
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -462,7 +451,7 @@ export function AuthOnboardingModal({
                       onClick={() => setStep(3)}
                       className="px-5 py-2.5 rounded-xl bg-[#E85D75] disabled:opacity-40 text-white text-xs font-semibold"
                     >
-                      Continue to Intentions
+                      Continue to Interests
                     </button>
                   </div>
                 </div>
@@ -472,7 +461,7 @@ export function AuthOnboardingModal({
                 <div className="space-y-4">
                   <div>
                     <label className="block text-xs font-medium text-zinc-300 mb-2">
-                      Relationship Intentions (you control profile visibility later)
+                      What are you looking for?
                     </label>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {(Object.keys(INTENTION_LABELS) as RelationshipIntention[]).map((key) => {
@@ -537,7 +526,7 @@ export function AuthOnboardingModal({
                         onChange={(e) => setAgeAttestation(e.target.checked)}
                         className="mt-0.5 accent-[#E85D75]"
                       />
-                      <span>I confirm I am at least 18 years old and currently enrolled at my selected university.</span>
+                      <span>I confirm I am at least 18 years old.</span>
                     </label>
                     <label className="flex items-start gap-2.5 cursor-pointer">
                       <input
@@ -547,8 +536,8 @@ export function AuthOnboardingModal({
                         className="mt-0.5 accent-[#E85D75]"
                       />
                       <span>
-                        I accept Vibes Terms & Community Guidelines (strictly prohibiting nudity, explicit images, or
-                        harassment).
+                        I accept Vibes Terms &amp; Community Guidelines (strictly prohibiting nudity, explicit images,
+                        or harassment).
                       </span>
                     </label>
                     <label className="flex items-start gap-2.5 cursor-pointer">
@@ -579,7 +568,7 @@ export function AuthOnboardingModal({
                       className="px-5 py-2.5 rounded-xl bg-[#E85D75] disabled:opacity-40 text-white text-xs font-semibold flex items-center gap-2"
                     >
                       <Check className="w-4 h-4" />
-                      <span>{loading ? 'Verifying...' : 'Complete Verification'}</span>
+                      <span>{loading ? 'Creating Account...' : 'Create Account'}</span>
                     </button>
                   </div>
                 </div>

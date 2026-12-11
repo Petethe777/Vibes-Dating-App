@@ -71,6 +71,9 @@ export function WorkspacesModal({
   const [newUniShort, setNewUniShort] = useState('');
   const [newUniDomain, setNewUniDomain] = useState('');
   const [newUniCountry, setNewUniCountry] = useState('South Africa');
+  const [uniSearch, setUniSearch] = useState('');
+  const [addDomainFlags, setAddDomainFlags] = useState<Record<string, boolean>>({});
+  const [rejectionNotes, setRejectionNotes] = useState<Record<string, string>>({});
 
   const loadAdvertiser = useCallback(async () => {
     try {
@@ -201,6 +204,32 @@ export function WorkspacesModal({
       await loadAdmin();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to add university domain.');
+    }
+  }
+
+  async function handleReviewVerification(
+    reqId: string,
+    decision: 'approve' | 'reject',
+    hasRequestedDomain: boolean
+  ) {
+    setError('');
+    setNotice('');
+    try {
+      const addDomainToAllowlist =
+        decision === 'approve' && hasRequestedDomain ? (addDomainFlags[reqId] ?? true) : false;
+      await api.reviewVerification(reqId, {
+        decision,
+        addDomainToAllowlist,
+        rejectionReason: decision === 'reject' ? rejectionNotes[reqId] : undefined,
+      });
+      setNotice(
+        decision === 'approve'
+          ? 'Student card approved — account activated for Vibes!'
+          : 'Verification request rejected and logged.'
+      );
+      await loadAdmin();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to submit verification decision.');
     }
   }
 
@@ -583,12 +612,18 @@ export function WorkspacesModal({
           {section === 'admin' && currentUser.role === 'admin' && adminData && (
             <div className="space-y-6">
               {/* Top KPI Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 <div className="p-4 rounded-2xl bg-[#1A1A20] border border-white/10">
                   <div className="font-mono-num text-2xl font-semibold text-white">
                     {adminData.metrics.totalStudents}
                   </div>
-                  <div className="text-xs text-zinc-400">Verified Students</div>
+                  <div className="text-xs text-zinc-400">Active Students</div>
+                </div>
+                <div className="p-4 rounded-2xl bg-[#1A1A20] border border-[#D99B52]/30">
+                  <div className="font-mono-num text-2xl font-semibold text-[#D99B52]">
+                    {adminData.metrics.pendingVerifications}
+                  </div>
+                  <div className="text-xs text-zinc-400">Pending Student Cards</div>
                 </div>
                 <div className="p-4 rounded-2xl bg-[#1A1A20] border border-white/10">
                   <div className="font-mono-num text-2xl font-semibold text-white">
@@ -602,21 +637,157 @@ export function WorkspacesModal({
                   </div>
                   <div className="text-xs text-zinc-400">Open Safety Reports</div>
                 </div>
-                <div className="p-4 rounded-2xl bg-[#1A1A20] border border-white/10">
-                  <div className="font-mono-num text-2xl font-semibold text-[#D99B52]">
+                <div className="p-4 rounded-2xl bg-[#1A1A20] border border-white/10 col-span-2 sm:col-span-1">
+                  <div className="font-mono-num text-2xl font-semibold text-emerald-400">
                     R{adminData.metrics.platformCommissionZar.toLocaleString()}
                   </div>
-                  <div className="text-xs text-zinc-400">30% Platform Commission</div>
+                  <div className="text-xs text-zinc-400">30% Commission</div>
                 </div>
+              </div>
+
+              {/* Manual Admin Student-Card Verification Queue ($0 Fallback) */}
+              <div className="p-5 rounded-2xl bg-[#1A1A20] border border-white/10 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-lg text-white">Student-Card Verification Queue</h3>
+                    <p className="text-xs text-zinc-400">
+                      Free manual fallback when a student&apos;s campus email domain isn&apos;t in the allowlist yet
+                    </p>
+                  </div>
+                  <span className="text-xs text-[#D99B52] font-mono-num">
+                    {adminData.verificationRequests.filter((v) => v.status === 'pending').length} pending review
+                  </span>
+                </div>
+
+                {adminData.verificationRequests.length === 0 ? (
+                  <div className="text-xs text-zinc-500 py-3">No student card submissions yet.</div>
+                ) : (
+                  <div className="space-y-3">
+                    {adminData.verificationRequests.map((ver) => {
+                      const addDomain = addDomainFlags[ver.id] ?? true;
+                      return (
+                        <div
+                          key={ver.id}
+                          className="p-4 rounded-xl bg-[#121216] border border-white/10 flex flex-col md:flex-row gap-4"
+                        >
+                          <img
+                            src={ver.studentCardImageDataUrl}
+                            alt={`${ver.displayName} student verification document`}
+                            className="w-full md:w-44 h-32 object-cover rounded-xl border border-white/15 shrink-0 bg-black"
+                          />
+                          <div className="flex-1 space-y-2 text-xs">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="font-semibold text-white text-sm">
+                                {ver.displayName} · {ver.age} yrs (18+ checked)
+                              </div>
+                              <span
+                                className={`px-2.5 py-0.5 rounded-lg font-medium ${
+                                  ver.status === 'pending'
+                                    ? 'bg-amber-500/15 text-amber-300'
+                                    : ver.status === 'approved'
+                                      ? 'bg-emerald-500/15 text-emerald-300'
+                                      : 'bg-red-500/15 text-red-300'
+                                }`}
+                              >
+                                {ver.status}
+                              </span>
+                            </div>
+                            <div className="text-zinc-300">
+                              <strong>{ver.institutionName}</strong> ({ver.country}) · Campus: {ver.campus}
+                            </div>
+                            <div className="text-zinc-400">
+                              Email OTP verified: <span className="text-zinc-200">{ver.email}</span> · Document:{' '}
+                              <span className="text-zinc-200">
+                                {ver.documentType === 'proof_of_registration'
+                                  ? 'Proof of Registration'
+                                  : 'Student ID Card'}
+                              </span>
+                            </div>
+                            {ver.requestedDomain && (
+                              <div className="text-zinc-400">
+                                Requested school domain:{' '}
+                                <span className="font-mono-num text-[#D99B52]">@{ver.requestedDomain}</span>
+                              </div>
+                            )}
+
+                            {ver.status === 'pending' ? (
+                              <div className="pt-2 space-y-2.5 border-t border-white/5">
+                                {ver.requestedDomain && (
+                                  <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={addDomain}
+                                      onChange={(e) =>
+                                        setAddDomainFlags((prev) => ({ ...prev, [ver.id]: e.target.checked }))
+                                      }
+                                      className="accent-[#E85D75]"
+                                    />
+                                    <span>
+                                      Also add <strong className="text-white">@{ver.requestedDomain}</strong> to the
+                                      instant free Global Allowlist on approval
+                                    </span>
+                                  </label>
+                                )}
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleReviewVerification(ver.id, 'approve', Boolean(ver.requestedDomain))
+                                    }
+                                    className="px-3.5 py-1.5 rounded-lg bg-emerald-500 text-[#09090B] font-semibold hover:bg-emerald-400 transition-colors"
+                                  >
+                                    Approve Student
+                                  </button>
+                                  <input
+                                    type="text"
+                                    value={rejectionNotes[ver.id] ?? ''}
+                                    onChange={(e) =>
+                                      setRejectionNotes((prev) => ({ ...prev, [ver.id]: e.target.value }))
+                                    }
+                                    placeholder="Optional rejection reason..."
+                                    className="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg bg-[#1A1A20] border border-white/10 text-xs text-white"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleReviewVerification(ver.id, 'reject', false)}
+                                    className="px-3.5 py-1.5 rounded-lg bg-red-500/20 border border-red-500/30 text-red-200 font-semibold hover:bg-red-500/30 transition-colors"
+                                  >
+                                    Reject
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              ver.rejectionReason && (
+                                <div className="text-red-300">Reason: {ver.rejectionReason}</div>
+                              )
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {/* University Domain Registry */}
               <div className="p-5 rounded-2xl bg-[#1A1A20] border border-white/10 space-y-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-lg text-white">Approved University Domain Registry</h3>
-                  <span className="text-xs text-zinc-400">Managed dynamically without code edits</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-display text-lg text-white">Global University Domain Allowlist</h3>
+                    <span className="text-xs text-zinc-400">
+                      {adminData.universities.filter((u) => u.active).length} active domains · Alumni domains
+                      auto-blocked
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    value={uniSearch}
+                    onChange={(e) => setUniSearch(e.target.value)}
+                    placeholder="Filter domains or countries..."
+                    className="px-3 py-1.5 rounded-xl bg-[#121216] border border-white/10 text-xs text-white w-full sm:w-56"
+                  />
                 </div>
-                <form onSubmit={handleAddUniversity} className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                <form onSubmit={handleAddUniversity} className="grid grid-cols-1 sm:grid-cols-6 gap-2">
                   <input
                     type="text"
                     required
@@ -640,6 +811,13 @@ export function WorkspacesModal({
                     placeholder="domain.ac.za"
                     className="px-3 py-2 rounded-xl bg-[#121216] border border-white/10 text-xs text-white"
                   />
+                  <input
+                    type="text"
+                    value={newUniCountry}
+                    onChange={(e) => setNewUniCountry(e.target.value)}
+                    placeholder="Country"
+                    className="px-3 py-2 rounded-xl bg-[#121216] border border-white/10 text-xs text-white"
+                  />
                   <button
                     type="submit"
                     className="px-3 py-2 rounded-xl bg-white text-[#09090B] text-xs font-semibold inline-flex items-center justify-center gap-1"
@@ -648,27 +826,40 @@ export function WorkspacesModal({
                     <span>Add Domain</span>
                   </button>
                 </form>
-                <div className="divide-y divide-white/5">
-                  {adminData.universities.map((u) => (
-                    <div key={u.id} className="py-2.5 flex items-center justify-between text-xs">
-                      <div>
-                        <span className="font-semibold text-white">{u.name}</span>{' '}
-                        <span className="text-zinc-400 font-mono-num">@{u.domain}</span> · {u.country}
+                <div className="divide-y divide-white/5 max-h-64 overflow-y-auto">
+                  {adminData.universities
+                    .filter((u) => {
+                      const q = uniSearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        u.name.toLowerCase().includes(q) ||
+                        u.domain.toLowerCase().includes(q) ||
+                        u.country.toLowerCase().includes(q)
+                      );
+                    })
+                    .map((u) => (
+                      <div key={u.id} className="py-2.5 flex items-center justify-between text-xs gap-2">
+                        <div>
+                          <span className="font-semibold text-white">{u.name}</span>{' '}
+                          <span className="text-zinc-400 font-mono-num">@{u.domain}</span> · {u.country}
+                          {u.launchTier === 'launch_campus' && (
+                            <span className="ml-2 text-[10px] text-[#E85D75] font-semibold">Launch Campus</span>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await api.toggleUniversity(u.id);
+                            loadAdmin();
+                          }}
+                          className={`px-2.5 py-1 rounded-lg font-medium shrink-0 ${
+                            u.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-800 text-zinc-400'
+                          }`}
+                        >
+                          {u.active ? 'Active' : 'Disabled'}
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await api.toggleUniversity(u.id);
-                          loadAdmin();
-                        }}
-                        className={`px-2.5 py-1 rounded-lg font-medium ${
-                          u.active ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-800 text-zinc-400'
-                        }`}
-                      >
-                        {u.active ? 'Active' : 'Disabled'}
-                      </button>
-                    </div>
-                  ))}
+                    ))}
                 </div>
               </div>
 

@@ -29,6 +29,13 @@ interface VideoFeedViewProps {
   onUserRefresh: () => void;
 }
 
+type VideoFeedTab = 'for_you' | 'following';
+
+const VIDEO_FEED_TABS: Array<{ key: VideoFeedTab; label: string }> = [
+  { key: 'for_you', label: 'For You' },
+  { key: 'following', label: 'Following' },
+];
+
 export function VideoFeedView({
   currentUser,
   aiFilter,
@@ -39,7 +46,7 @@ export function VideoFeedView({
   onOpenPlanDate,
   onUserRefresh,
 }: VideoFeedViewProps) {
-  const [tab, setTab] = useState<'for_you' | 'my_university' | 'following'>('for_you');
+  const [tab, setTab] = useState<VideoFeedTab>('for_you');
   const [items, setItems] = useState<VideoFeedItem[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [muted, setMuted] = useState(true);
@@ -164,14 +171,8 @@ export function VideoFeedView({
     <div className="space-y-3 sm:space-y-4">
       {/* Native Mobile-First Reel Filter & AI Discovery Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1 p-1 bg-[#121216] border border-white/10 rounded-xl w-fit overflow-x-auto no-scrollbar">
-          {(
-            [
-              ['for_you', 'For You'],
-              ['my_university', 'My University'],
-              ['following', 'Following'],
-            ] as const
-          ).map(([key, label]) => (
+        <div className="flex items-center gap-1 p-1 bg-[#121216] border border-white/10 rounded-xl">
+          {VIDEO_FEED_TABS.map(({ key, label }) => (
             <button
               key={key}
               type="button"
@@ -179,7 +180,7 @@ export function VideoFeedView({
                 triggerHaptic('light');
                 setTab(key);
               }}
-              className={`min-h-[38px] px-3 sm:px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap active:scale-[0.97] ${
+              className={`min-h-[38px] px-4 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 active:scale-[0.97] ${
                 tab === key ? 'bg-[#E85D75] text-white' : 'text-zinc-400 hover:text-white'
               }`}
             >
@@ -234,11 +235,15 @@ export function VideoFeedView({
         <div className="h-[calc(100dvh-11.5rem)] sm:h-[74vh] max-w-[440px] mx-auto rounded-2xl sm:rounded-3xl bg-[#121216] border border-white/10 animate-pulse" />
       ) : items.length === 0 ? (
         <div className="max-w-lg mx-auto p-12 rounded-3xl bg-[#121216] border border-white/10 text-center space-y-4">
-          <h2 className="font-display text-2xl text-white">No videos match this filter yet</h2>
+          <h2 className="font-display text-2xl text-white">
+            {tab === 'following' && !aiFilter ? 'Your Following feed is quiet' : 'No videos match this filter yet'}
+          </h2>
           <p className="text-sm text-zinc-400">
-            Clear your AI filter or switch back to For You to browse all 20 campus videos.
+            {tab === 'following' && !aiFilter
+              ? 'Follow creators in For You or tell Vibes AI what kind of content you want to watch.'
+              : 'Clear your AI filter or switch to For You for personalized videos tailored to your interests.'}
           </p>
-          <div className="flex justify-center gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
             {aiFilter && (
               <button
                 type="button"
@@ -248,12 +253,21 @@ export function VideoFeedView({
                 Show All Videos
               </button>
             )}
+            {tab === 'following' && (
+              <button
+                type="button"
+                onClick={() => setTab('for_you')}
+                className="px-4 py-2.5 rounded-xl bg-[#E85D75] text-white text-xs font-semibold"
+              >
+                Explore For You
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenAiPopup}
               className="px-4 py-2.5 rounded-xl bg-[#1A1A20] border border-white/15 text-xs text-white font-semibold"
             >
-              Try Another AI Prompt
+              Ask Vibes AI
             </button>
           </div>
         </div>

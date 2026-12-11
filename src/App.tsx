@@ -193,18 +193,18 @@ export default function App() {
         ) : !currentUser ? (
           <div className="max-w-xl mx-auto py-20 text-center space-y-5">
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-white tracking-tight">
-              Watch campus stories, connect for real.
+              Watch stories, connect for real.
             </h1>
             <p className="text-sm text-zinc-400 leading-relaxed">
-              Verified 18+ university students only. Swipe through vertical video profiles, tell AI who you want to
-              meet, and plan real-world dates.
+              Open to everyone 18+. Swipe through vertical video feeds, tell AI who you want to meet, and plan
+              real-world dates.
             </p>
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
               className="px-6 py-3 rounded-xl bg-[#E85D75] text-white text-sm font-semibold"
             >
-              Sign In or Verify Student Email
+              Sign In or Create Account
             </button>
           </div>
         ) : (
@@ -249,7 +249,7 @@ export default function App() {
       {/* Desktop Quiet Footer */}
       <footer className="hidden md:block border-t border-white/10 py-5 text-xs text-zinc-500">
         <div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4">
-          <span>Vibes · Video-First 18+ University Dating, Social Discovery & Experiences</span>
+          <span>Vibes · Video-First 18+ Dating, Social Discovery & Experiences</span>
           <span>POPIA Compliant · Text-Only Private Messaging · Fictional Preview Profiles Marked</span>
         </div>
       </footer>
