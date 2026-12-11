@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Heart, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Heart, Play, Volume2, VolumeX } from 'lucide-react';
 import { triggerHaptic } from '../lib/haptics';
 import type { SocialVideo } from '../types/vibes';
 
@@ -27,12 +27,13 @@ export function ReelVideoPlayer({
   const nativeVideoRef = useRef<HTMLVideoElement | null>(null);
   const lastTapRef = useRef<number>(0);
   const tapTimerRef = useRef<number | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Reset progress when reel becomes active
+  // Reset progress when switching to a different video
   useEffect(() => {
     setProgress(0);
     setPaused(false);
-  }, [video.id, isActive]);
+  }, [video.id]);
 
   useEffect(() => {
     return () => {
@@ -66,7 +67,18 @@ export function ReelVideoPlayer({
     return () => window.clearInterval(timer);
   }, [video.videoUrl, video.durationSec, isActive, paused]);
 
+  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+  }
+
   function handleSurfaceTap(e: React.MouseEvent<HTMLDivElement>) {
+    if (pointerStartRef.current) {
+      const dx = Math.abs(e.clientX - pointerStartRef.current.x);
+      const dy = Math.abs(e.clientY - pointerStartRef.current.y);
+      pointerStartRef.current = null;
+      if (dx > 10 || dy > 10) return;
+    }
+
     const now = Date.now();
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
@@ -89,15 +101,13 @@ export function ReelVideoPlayer({
     tapTimerRef.current = window.setTimeout(() => {
       setPaused((p) => !p);
       tapTimerRef.current = null;
-    }, 230);
+    }, 200);
   }
-
-  const elapsedSec = Math.floor((progress / 100) * (video.durationSec || 15));
-  const formatTime = (s: number) => `0:${String(s).padStart(2, '0')}`;
 
   return (
     <div
       className="relative w-full h-full overflow-hidden bg-[#0D0D11] select-none cursor-pointer group"
+      onPointerDown={handlePointerDown}
       onClick={handleSurfaceTap}
     >
       {video.videoUrl ? (
@@ -118,7 +128,8 @@ export function ReelVideoPlayer({
           src={video.coverImageUrl}
           alt={`${authorName} — ${video.title}`}
           referrerPolicy="no-referrer"
-          loading="lazy"
+          loading="eager"
+          decoding="async"
           onError={() => setImgFailed(true)}
           className="w-full h-full object-cover will-change-transform transition-transform duration-300"
           style={{
@@ -164,22 +175,11 @@ export function ReelVideoPlayer({
         </div>
       )}
 
-      {/* Top right sound + playback badge */}
+      {/* Top right sound control */}
       <div
         className="absolute top-14 sm:top-16 right-4 z-20 flex items-center gap-2"
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={() => {
-            triggerHaptic('light');
-            setPaused((p) => !p);
-          }}
-          aria-label={paused ? 'Play video' : 'Pause video'}
-          className="min-h-[44px] min-w-[44px] rounded-full bg-black/50 backdrop-blur-md border border-white/15 flex items-center justify-center text-white hover:bg-black/70 active:scale-95 transition-transform"
-        >
-          {paused ? <Play className="w-4 h-4 fill-current" /> : <Pause className="w-4 h-4" />}
-        </button>
         <button
           type="button"
           onClick={() => {
@@ -193,19 +193,6 @@ export function ReelVideoPlayer({
         </button>
       </div>
 
-      {/* Bottom scrub progress bar */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
-        <div className="px-4 pb-1 flex items-center justify-between text-[10px] font-mono-num text-zinc-400">
-          <span>{formatTime(elapsedSec)}</span>
-          <span>{formatTime(video.durationSec || 15)}</span>
-        </div>
-        <div className="w-full h-1 bg-white/15">
-          <div
-            className="h-full bg-[#E85D75] transition-all duration-100"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
     </div>
   );
 }

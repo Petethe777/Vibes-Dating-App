@@ -13,7 +13,8 @@
         "Hiddingh Campus"
       ],
       "active": true,
-      "addedAt": "2026-01-10T08:00:00.000Z"
+      "addedAt": "2026-01-10T08:00:00.000Z",
+      "launchTier": "launch_campus"
     },
     {
       "id": "wits",
@@ -27,7 +28,8 @@
         "Parktown Education"
       ],
       "active": true,
-      "addedAt": "2026-01-10T08:00:00.000Z"
+      "addedAt": "2026-01-10T08:00:00.000Z",
+      "launchTier": "launch_campus"
     },
     {
       "id": "stellenbosch",
@@ -41,7 +43,8 @@
         "Bellville Park"
       ],
       "active": true,
-      "addedAt": "2026-01-12T08:00:00.000Z"
+      "addedAt": "2026-01-12T08:00:00.000Z",
+      "launchTier": "launch_campus"
     },
     {
       "id": "up",
@@ -55,7 +58,8 @@
         "Prinshof"
       ],
       "active": true,
-      "addedAt": "2026-01-14T08:00:00.000Z"
+      "addedAt": "2026-01-14T08:00:00.000Z",
+      "launchTier": "launch_campus"
     },
     {
       "id": "nyu",
@@ -68,6 +72,241 @@
         "Brooklyn Tandon"
       ],
       "active": true,
+      "addedAt": "2026-02-01T08:00:00.000Z",
+      "launchTier": "global_catalog"
+    },
+    {
+      "id": "ukzn",
+      "name": "University of KwaZulu-Natal",
+      "shortName": "UKZN",
+      "domain": "stu.ukzn.ac.za",
+      "country": "South Africa",
+      "campuses": [
+        "Howard College",
+        "Westville",
+        "Pietermaritzburg"
+      ],
+      "active": true,
+      "launchTier": "launch_campus",
+      "addedAt": "2026-01-16T08:00:00.000Z"
+    },
+    {
+      "id": "stanford",
+      "name": "Stanford University",
+      "shortName": "Stanford",
+      "domain": "stanford.edu",
+      "country": "United States",
+      "campuses": [
+        "Main Quad",
+        "Engineering Quad"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "mit",
+      "name": "Massachusetts Institute of Technology",
+      "shortName": "MIT",
+      "domain": "mit.edu",
+      "country": "United States",
+      "campuses": [
+        "Cambridge Campus"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "ucla",
+      "name": "University of California, Los Angeles",
+      "shortName": "UCLA",
+      "domain": "ucla.edu",
+      "country": "United States",
+      "campuses": [
+        "Westwood Campus"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "oxford",
+      "name": "University of Oxford",
+      "shortName": "Oxford",
+      "domain": "ox.ac.uk",
+      "country": "United Kingdom",
+      "campuses": [
+        "Central Oxford Colleges"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "ucl",
+      "name": "University College London",
+      "shortName": "UCL",
+      "domain": "ucl.ac.uk",
+      "country": "United Kingdom",
+      "campuses": [
+        "Bloomsbury",
+        "UCL East"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "utoronto",
+      "name": "University of Toronto",
+      "shortName": "UofT",
+      "domain": "mail.utoronto.ca",
+      "country": "Canada",
+      "campuses": [
+        "St. George",
+        "Mississauga",
+        "Scarborough"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "mcgill",
+      "name": "McGill University",
+      "shortName": "McGill",
+      "domain": "mail.mcgill.ca",
+      "country": "Canada",
+      "campuses": [
+        "Downtown Campus",
+        "Macdonald Campus"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "unimelb",
+      "name": "University of Melbourne",
+      "shortName": "UniMelb",
+      "domain": "student.unimelb.edu.au",
+      "country": "Australia",
+      "campuses": [
+        "Parkville",
+        "Southbank"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "ethz",
+      "name": "ETH Zurich",
+      "shortName": "ETHZ",
+      "domain": "ethz.ch",
+      "country": "Switzerland",
+      "campuses": [
+        "Zentrum",
+        "Hönggerberg"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "uva",
+      "name": "University of Amsterdam",
+      "shortName": "UvA",
+      "domain": "student.uva.nl",
+      "country": "Netherlands",
+      "campuses": [
+        "Roeterseiland",
+        "Science Park"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "tum",
+      "name": "Technical University of Munich",
+      "shortName": "TUM",
+      "domain": "tum.de",
+      "country": "Germany",
+      "campuses": [
+        "Munich Main",
+        "Garching"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "nus",
+      "name": "National University of Singapore",
+      "shortName": "NUS",
+      "domain": "u.nus.edu",
+      "country": "Singapore",
+      "campuses": [
+        "Kent Ridge",
+        "Bukit Timah"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "iitb",
+      "name": "IIT Bombay",
+      "shortName": "IITB",
+      "domain": "iitb.ac.in",
+      "country": "India",
+      "campuses": [
+        "Powai Campus"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "uonbi",
+      "name": "University of Nairobi",
+      "shortName": "UoN",
+      "domain": "students.uonbi.ac.ke",
+      "country": "Kenya",
+      "campuses": [
+        "Main Campus",
+        "Chiromo"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "ug",
+      "name": "University of Ghana",
+      "shortName": "UG",
+      "domain": "st.ug.edu.gh",
+      "country": "Ghana",
+      "campuses": [
+        "Legon Campus"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
+      "addedAt": "2026-02-01T08:00:00.000Z"
+    },
+    {
+      "id": "unilag",
+      "name": "University of Lagos",
+      "shortName": "UNILAG",
+      "domain": "live.unilag.edu.ng",
+      "country": "Nigeria",
+      "campuses": [
+        "Akoka Campus"
+      ],
+      "active": true,
+      "launchTier": "global_catalog",
       "addedAt": "2026-02-01T08:00:00.000Z"
     }
   ],
@@ -128,10 +367,10 @@
       "avatarColor": "#E85D75",
       "ageVerified": true,
       "universityVerified": true,
-      "participationScore": 42,
+      "participationScore": 45,
       "dailyDiscoveryUsed": 2,
       "dailyDiscoveryBaseLimit": 12,
-      "dailyDiscoveryBonus": 4,
+      "dailyDiscoveryBonus": 8,
       "isDemoFictional": true,
       "followerCount": 84,
       "followingCount": 31,
@@ -164,13 +403,13 @@
       "createdAt": "2026-09-01T10:00:00.000Z",
       "blockedUserIds": [],
       "followingUserIds": [
-        "u_zandi",
-        "u_maya"
+        "u_maya",
+        "u_zandi"
       ],
       "joinedCommunityIds": [
         "c_entrepreneurship",
-        "c_fitness",
-        "c_music"
+        "c_music",
+        "c_fitness"
       ]
     },
     {
@@ -859,6 +1098,98 @@
       "blockedUserIds": [],
       "followingUserIds": [],
       "joinedCommunityIds": []
+    },
+    {
+      "id": "u_pending_demo",
+      "role": "student",
+      "accountStatus": "pending_verification",
+      "displayName": "Sipho D.",
+      "email": "sipho.dlaminidut@gmail.com",
+      "dateOfBirth": "2004-09-22",
+      "age": 22,
+      "gender": "Man",
+      "universityId": "dut_pending",
+      "universityName": "Durban University of Technology",
+      "campus": "Steve Biko Campus",
+      "degree": "BEng Tech Civil Engineering",
+      "yearOfStudy": "3rd Year",
+      "bio": "Civil engineering student who loves campus football, photography, and live acoustic nights.",
+      "interests": [
+        "Photography",
+        "Fitness",
+        "Music",
+        "Student Life"
+      ],
+      "hobbies": [
+        "5-a-side football",
+        "Street photography"
+      ],
+      "lifestyle": {
+        "socialEnergy": "Ambivert",
+        "weekends": "Beach runs & campus events",
+        "smoking": "Never",
+        "fitness": "3x a week"
+      },
+      "intentions": [
+        "dating",
+        "friendships",
+        "social_connections"
+      ],
+      "visibleIntentions": [
+        "dating",
+        "friendships",
+        "social_connections"
+      ],
+      "preferredConnectionTypes": [
+        "Coffee dates",
+        "Campus events"
+      ],
+      "approximateArea": "Berea / Durban",
+      "approximateDistanceKm": 4,
+      "photos": [
+        "/src/assets/images/profile_kieran_1796604671795.jpg"
+      ],
+      "avatarColor": "#06B6D4",
+      "ageVerified": true,
+      "universityVerified": false,
+      "participationScore": 0,
+      "dailyDiscoveryUsed": 0,
+      "dailyDiscoveryBaseLimit": 12,
+      "dailyDiscoveryBonus": 0,
+      "isDemoFictional": false,
+      "followerCount": 0,
+      "followingCount": 0,
+      "preferences": {
+        "minAge": 19,
+        "maxAge": 26,
+        "maxDistanceKm": 35,
+        "discoverable": true,
+        "allowCrossUniversity": true,
+        "preferredGenders": [
+          "Woman",
+          "Non-binary"
+        ],
+        "preferredIntentions": [
+          "dating",
+          "friendships"
+        ],
+        "visibleIntentions": [
+          "dating",
+          "friendships",
+          "social_connections"
+        ],
+        "showSocialActivityOnProfile": true,
+        "incognitoMode": false
+      },
+      "popiaConsentAt": "2026-12-05T11:20:00.000Z",
+      "termsAcceptedAt": "2026-12-05T11:20:00.000Z",
+      "createdAt": "2026-12-05T11:20:00.000Z",
+      "blockedUserIds": [],
+      "followingUserIds": [],
+      "joinedCommunityIds": [
+        "c_student_life"
+      ],
+      "verificationMethod": "student_card_manual"
     }
   ],
   "passwordHashes": {
@@ -870,7 +1201,8 @@
     "u_amara": "1d4d1440b805ccd8e42f7b87a17f4679:6358c9527ff6d4e260eaf4e40fc89d4e98f0e604ee96eb81529f11a6ed8cd09ef837efb874783538381aedd87d2129f5ee72e2cb662390b50e29e8dacf539a8e",
     "u_planner_1": "1d4d1440b805ccd8e42f7b87a17f4679:6358c9527ff6d4e260eaf4e40fc89d4e98f0e604ee96eb81529f11a6ed8cd09ef837efb874783538381aedd87d2129f5ee72e2cb662390b50e29e8dacf539a8e",
     "u_advertiser_1": "1d4d1440b805ccd8e42f7b87a17f4679:6358c9527ff6d4e260eaf4e40fc89d4e98f0e604ee96eb81529f11a6ed8cd09ef837efb874783538381aedd87d2129f5ee72e2cb662390b50e29e8dacf539a8e",
-    "u_admin_1": "1d4d1440b805ccd8e42f7b87a17f4679:6358c9527ff6d4e260eaf4e40fc89d4e98f0e604ee96eb81529f11a6ed8cd09ef837efb874783538381aedd87d2129f5ee72e2cb662390b50e29e8dacf539a8e"
+    "u_admin_1": "1d4d1440b805ccd8e42f7b87a17f4679:6358c9527ff6d4e260eaf4e40fc89d4e98f0e604ee96eb81529f11a6ed8cd09ef837efb874783538381aedd87d2129f5ee72e2cb662390b50e29e8dacf539a8e",
+    "u_pending_demo": "768c768b613d2887221f0d92ad55b953:c9500fc09dd89ae5c8f2d013f240808402251524f30c896af83a45c69511c7428b983401627a0187f64efaae4864fff7b9ba0d8d06e418c70e0c664003e3a8c3"
   },
   "likes": [
     {
@@ -1060,9 +1392,9 @@
       "content": "Hosting a golden-hour 35mm walk from Hiddingh courtyard up to Kloof Corner this Thursday at 17:30. Bring a roll of Kodak Gold or just good conversation—great low-key way to meet new faces off the swipe screen.",
       "imageUrl": "/src/assets/images/experience_picnic_1796604670984.jpg",
       "likeUserIds": [
-        "u_demo_student",
         "u_maya",
-        "u_keira"
+        "u_keira",
+        "u_demo_student"
       ],
       "comments": [
         {
@@ -1558,7 +1890,7 @@
       "planType": "seven_day_trial",
       "contractPriceZar": 0,
       "status": "active_trial",
-      "impressions": 4820,
+      "impressions": 4821,
       "uniqueReach": 3190,
       "clicks": 246,
       "engagements": 118,
@@ -1643,5 +1975,346 @@
     "bonusDiscoveryPer10Points": 2,
     "maxBonusDiscoveryPerDay": 15,
     "antiSpamMinPostSeconds": 30
-  }
+  },
+  "videos": [
+    {
+      "id": "vid_zandi_intro",
+      "authorId": "u_zandi",
+      "title": "Golden hour at Hiddingh courtyard",
+      "caption": "Quick intro between studio critiques — looking for someone who loves 35mm film, Sunday markets, and honest conversation.",
+      "communityName": "35mm & Visual Arts",
+      "durationSec": 16,
+      "coverImageUrl": "/src/assets/images/profile_zandi_1796604670786.jpg",
+      "accentColor": "#D99B52",
+      "isIntroProfileVideo": true,
+      "likeUserIds": [
+        "u_demo_student",
+        "u_maya"
+      ],
+      "viewCount": 1420,
+      "createdAt": "2026-12-06T12:00:00.000Z"
+    },
+    {
+      "id": "vid_maya_intro",
+      "authorId": "u_maya",
+      "title": "Darkroom prints & indie vinyl nights",
+      "caption": "If your ideal first date involves browsing vinyl crates in Observatory or late-night ramen, say hey.",
+      "communityName": "Vinyl, Gigs & Playlists",
+      "durationSec": 14,
+      "coverImageUrl": "/src/assets/images/profile_maya_1796604670491.jpg",
+      "accentColor": "#8B5CF6",
+      "isIntroProfileVideo": true,
+      "likeUserIds": [
+        "u_zandi",
+        "u_liam"
+      ],
+      "viewCount": 1185,
+      "createdAt": "2026-12-06T11:45:00.000Z"
+    },
+    {
+      "id": "vid_keira_intro",
+      "authorId": "u_keira",
+      "title": "Sunrise ridge trail above Stellenbosch",
+      "caption": "Post-run views before heading to the ecology lab. Down for coffee in Cape Town or wine-farm jazz this weekend.",
+      "communityName": "Fitness & Run Clubs",
+      "durationSec": 18,
+      "coverImageUrl": "/src/assets/images/profile_kieran_1796604671795.jpg",
+      "accentColor": "#10B981",
+      "isIntroProfileVideo": true,
+      "likeUserIds": [
+        "u_demo_student"
+      ],
+      "viewCount": 980,
+      "createdAt": "2026-12-06T11:30:00.000Z"
+    },
+    {
+      "id": "vid_liam_intro",
+      "authorId": "u_liam",
+      "title": "Espresso, drones & Braam rooftops",
+      "caption": "Aero engineering by day, deep house sets by Friday night. Always curious to meet driven builders and creatives.",
+      "communityName": "Student Founders",
+      "durationSec": 15,
+      "coverImageUrl": "/src/assets/images/profile_liam_1796604671129.jpg",
+      "accentColor": "#3B82F6",
+      "isIntroProfileVideo": true,
+      "likeUserIds": [
+        "u_maya"
+      ],
+      "viewCount": 865,
+      "createdAt": "2026-12-06T11:15:00.000Z"
+    },
+    {
+      "id": "vid_amara_intro",
+      "authorId": "u_amara",
+      "title": "Acoustic guitar & Hatfield bookshops",
+      "caption": "Moot court practice finished early — looking for intentional connections, great food, and thoughtful conversations.",
+      "communityName": "Christian Campus Fellowship",
+      "durationSec": 15,
+      "accentColor": "#EC4899",
+      "isIntroProfileVideo": true,
+      "likeUserIds": [
+        "u_zandi"
+      ],
+      "viewCount": 790,
+      "createdAt": "2026-12-06T11:00:00.000Z"
+    },
+    {
+      "id": "vid_zandi_picnic",
+      "authorId": "u_zandi",
+      "title": "Twilight botanical picnic setup in Newlands",
+      "caption": "Testing lantern lighting and grazing boards for Thursday’s campus photo meetup — who is bringing the vinyl?",
+      "communityName": "Foodies & Coffee Spots",
+      "durationSec": 12,
+      "coverImageUrl": "/src/assets/images/experience_picnic_1796604670984.jpg",
+      "accentColor": "#D99B52",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_demo_student",
+        "u_keira"
+      ],
+      "viewCount": 740,
+      "createdAt": "2026-12-06T10:45:00.000Z"
+    },
+    {
+      "id": "vid_maya_rooftop",
+      "authorId": "u_maya",
+      "title": "Gardens rooftop listening bar after 8PM",
+      "caption": "Best acoustic speakers in Cape Town — zero club shouting, just warm jazz and city lights.",
+      "communityName": "After Hours & Rooftops",
+      "durationSec": 14,
+      "coverImageUrl": "/src/assets/images/experience_rooftop_1796604671216.jpg",
+      "accentColor": "#E85D75",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_zandi",
+        "u_demo_student"
+      ],
+      "viewCount": 690,
+      "createdAt": "2026-12-06T10:30:00.000Z"
+    },
+    {
+      "id": "vid_keira_ocean",
+      "authorId": "u_keira",
+      "title": "Cold plunge at Dalebrook tidal pool",
+      "caption": "7am swim before lectures. Looking for someone brave enough to join next Saturday!",
+      "communityName": "Weekend Escapes",
+      "durationSec": 13,
+      "coverImageUrl": "/src/assets/images/profile_kieran_1796604671795.jpg",
+      "accentColor": "#06B6D4",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_liam"
+      ],
+      "viewCount": 645,
+      "createdAt": "2026-12-06T10:15:00.000Z"
+    },
+    {
+      "id": "vid_liam_dj",
+      "authorId": "u_liam",
+      "title": "Soundcheck for Friday night Braam rooftop set",
+      "caption": "Dialing in warm Afro-tech transitions for the end-of-semester student mixer.",
+      "communityName": "After Hours & Rooftops",
+      "durationSec": 17,
+      "coverImageUrl": "/src/assets/images/experience_rooftop_1796604671216.jpg",
+      "accentColor": "#3B82F6",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_maya",
+        "u_zandi"
+      ],
+      "viewCount": 612,
+      "createdAt": "2026-12-06T10:00:00.000Z"
+    },
+    {
+      "id": "vid_amara_sourdough",
+      "authorId": "u_amara",
+      "title": "Sunday sourdough & worship playlist",
+      "caption": "Fresh rosemary loaf out of the oven — best paired with slow Sunday brunch conversations.",
+      "communityName": "Foodies & Coffee Spots",
+      "durationSec": 14,
+      "accentColor": "#F59E0B",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_demo_student"
+      ],
+      "viewCount": 580,
+      "createdAt": "2026-12-06T09:45:00.000Z"
+    },
+    {
+      "id": "vid_zandi_studio",
+      "authorId": "u_zandi",
+      "title": "Behind the scenes: architecture thesis model",
+      "caption": "Late night in the timber workshop building a pavilion concept out of cedar strips.",
+      "communityName": "Campus Style & Thrifting",
+      "durationSec": 15,
+      "coverImageUrl": "/src/assets/images/profile_zandi_1796604670786.jpg",
+      "accentColor": "#E85D75",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_maya"
+      ],
+      "viewCount": 554,
+      "createdAt": "2026-12-06T09:30:00.000Z"
+    },
+    {
+      "id": "vid_maya_bouldering",
+      "authorId": "u_maya",
+      "title": "Friday bouldering session in Paarden Eiland",
+      "caption": "Finally sent the V4 overhang problem — celebrating with ramen in Observatory.",
+      "communityName": "Fitness & Run Clubs",
+      "durationSec": 12,
+      "coverImageUrl": "/src/assets/images/profile_maya_1796604670491.jpg",
+      "accentColor": "#22C55E",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_keira"
+      ],
+      "viewCount": 520,
+      "createdAt": "2026-12-06T09:15:00.000Z"
+    },
+    {
+      "id": "vid_keira_botanical",
+      "authorId": "u_keira",
+      "title": "Fynbos field survey in Jonkershoek Valley",
+      "caption": "Recording post-fire protea recovery — nature lovers always get bonus points.",
+      "communityName": "Weekend Escapes",
+      "durationSec": 16,
+      "accentColor": "#10B981",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_zandi"
+      ],
+      "viewCount": 498,
+      "createdAt": "2026-12-06T09:00:00.000Z"
+    },
+    {
+      "id": "vid_liam_padel",
+      "authorId": "u_liam",
+      "title": "Golden hour padel doubles in Rosebank",
+      "caption": "Need one more partner for mixed doubles every Wednesday at 18:00.",
+      "communityName": "Campus Sports & Padel",
+      "durationSec": 13,
+      "coverImageUrl": "/src/assets/images/profile_liam_1796604671129.jpg",
+      "accentColor": "#10B981",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_demo_student"
+      ],
+      "viewCount": 472,
+      "createdAt": "2026-12-06T08:45:00.000Z"
+    },
+    {
+      "id": "vid_amara_moot",
+      "authorId": "u_amara",
+      "title": "Prep day before national moot finals",
+      "caption": "Suit pressed, arguments timed — looking forward to celebrating over tapas this weekend.",
+      "communityName": "Student Life & Confessions",
+      "durationSec": 14,
+      "accentColor": "#A78BFA",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_zandi",
+        "u_keira"
+      ],
+      "viewCount": 441,
+      "createdAt": "2026-12-06T08:30:00.000Z"
+    },
+    {
+      "id": "vid_zandi_market",
+      "authorId": "u_zandi",
+      "title": "Thrift haul & cardamom buns at Oranjezicht",
+      "caption": "Found an 80s linen blazer for R180 and watched the harbour fog lift.",
+      "communityName": "Campus Style & Thrifting",
+      "durationSec": 15,
+      "coverImageUrl": "/src/assets/images/experience_picnic_1796604670984.jpg",
+      "accentColor": "#E85D75",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_amara"
+      ],
+      "viewCount": 419,
+      "createdAt": "2026-12-06T08:15:00.000Z"
+    },
+    {
+      "id": "vid_maya_film",
+      "authorId": "u_maya",
+      "title": "Developing black & white Tri-X 400 at midnight",
+      "caption": "Nothing beats watching the first frame appear in the darkroom tray.",
+      "communityName": "35mm & Visual Arts",
+      "durationSec": 16,
+      "coverImageUrl": "/src/assets/images/profile_maya_1796604670491.jpg",
+      "accentColor": "#F97316",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_zandi"
+      ],
+      "viewCount": 395,
+      "createdAt": "2026-12-06T08:00:00.000Z"
+    },
+    {
+      "id": "vid_keira_winejazz",
+      "authorId": "u_keira",
+      "title": "Acoustic Sunday afternoon in Stellenbosch",
+      "caption": "Live cello + sunset over the Simonsberg mountains. Ideal second-date energy.",
+      "communityName": "Vinyl, Gigs & Playlists",
+      "durationSec": 15,
+      "coverImageUrl": "/src/assets/images/experience_picnic_1796604670984.jpg",
+      "accentColor": "#D99B52",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_demo_student",
+        "u_zandi"
+      ],
+      "viewCount": 368,
+      "createdAt": "2026-12-06T07:45:00.000Z"
+    },
+    {
+      "id": "vid_liam_lab",
+      "authorId": "u_liam",
+      "title": "Autonomous drone test flight at dawn",
+      "caption": "Three months of late nights finally hovering cleanly without drift.",
+      "communityName": "Student Founders",
+      "durationSec": 14,
+      "accentColor": "#3B82F6",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_maya",
+        "u_demo_student"
+      ],
+      "viewCount": 342,
+      "createdAt": "2026-12-06T07:30:00.000Z"
+    },
+    {
+      "id": "vid_amara_choir",
+      "authorId": "u_amara",
+      "title": "Evening harmony rehearsal in Hatfield",
+      "caption": "Warm acoustic harmonies after a long week of constitutional law.",
+      "communityName": "Christian Campus Fellowship",
+      "durationSec": 17,
+      "accentColor": "#EC4899",
+      "isIntroProfileVideo": false,
+      "likeUserIds": [
+        "u_zandi"
+      ],
+      "viewCount": 315,
+      "createdAt": "2026-12-06T07:15:00.000Z"
+    }
+  ],
+  "verificationRequests": [
+    {
+      "id": "ver_demo_1",
+      "userId": "u_pending_demo",
+      "email": "sipho.dlaminidut@gmail.com",
+      "displayName": "Sipho D.",
+      "age": 22,
+      "institutionName": "Durban University of Technology",
+      "country": "South Africa",
+      "requestedDomain": "dut4life.ac.za",
+      "campus": "Steve Biko Campus",
+      "documentType": "student_id_card",
+      "studentCardImageDataUrl": "/src/assets/images/profile_kieran_1796604671795.jpg",
+      "status": "pending",
+      "createdAt": "2026-12-05T11:20:00.000Z"
+    }
+  ]
 }

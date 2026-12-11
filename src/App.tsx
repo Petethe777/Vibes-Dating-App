@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Compass, Flame, MessageCircle, Sparkles, Store, User } from 'lucide-react';
-import { AiPopupModal } from './components/AiPopupModal';
+import { AiAssistantView } from './components/AiAssistantView';
 import { AuthOnboardingModal } from './components/AuthOnboardingModal';
 import { MarketplaceView } from './components/MarketplaceView';
 import { MessagesView } from './components/MessagesView';
@@ -30,7 +30,6 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'register' | 'login' | 'demo'>('register');
   const [workspacesOpen, setWorkspacesOpen] = useState(false);
-  const [aiPopupOpen, setAiPopupOpen] = useState(false);
   const [profileModalId, setProfileModalId] = useState<string | null>(null);
   const [aiFilter, setAiFilter] = useState<{
     query: string;
@@ -69,10 +68,6 @@ export default function App() {
 
   function handleNavClick(id: PrimaryTab) {
     triggerHaptic('light');
-    if (id === 'ai') {
-      setAiPopupOpen(true);
-      return;
-    }
     setActiveTab(id);
   }
 
@@ -89,8 +84,8 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#09090B] text-[#F4F4F6] flex flex-col">
       {/* Top Bar Contract: 3 clean zones separated by gap-8 */}
-      <header className="sticky top-0 z-30 pt-safe h-14 md:h-16 bg-[#09090B]/90 backdrop-blur-md border-b border-white/10">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+      <header className="sticky top-0 z-30 pt-safe bg-[#09090B]/90 backdrop-blur-md border-b border-white/10">
+        <div className="max-w-7xl mx-auto h-14 md:h-16 px-4 sm:px-6 flex items-center justify-between gap-4 sm:gap-8">
           {/* Zone 1: Tilted cursive Vibes wordmark with red underline */}
           <button
             type="button"
@@ -106,7 +101,7 @@ export default function App() {
           {/* Zone 2: 5 single-line primary navigation destinations */}
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium">
             {NAV_ITEMS.map((item) => {
-              const active = item.id === 'ai' ? aiPopupOpen : activeTab === item.id;
+              const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
@@ -152,7 +147,13 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 pb-24 md:pb-10">
+      <main
+        className={
+          activeTab === 'ai' && currentUser
+            ? 'flex-1 w-full flex flex-col min-h-0 h-[calc(100dvh-3.5rem)] md:h-[calc(100dvh-4rem)] pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0'
+            : 'flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4 pb-24 md:pb-10'
+        }
+      >
         {profileMatchBanner && (
           <div className="mb-4 p-4 rounded-2xl bg-[#E85D75]/15 border border-[#E85D75]/40 flex flex-wrap items-center justify-between gap-3">
             <div className="text-sm text-white">
@@ -214,7 +215,7 @@ export default function App() {
                 currentUser={currentUser}
                 aiFilter={aiFilter}
                 onClearAiFilter={() => setAiFilter(null)}
-                onOpenAiPopup={() => setAiPopupOpen(true)}
+                onOpenAiPopup={() => setActiveTab('ai')}
                 onOpenProfile={(id) => setProfileModalId(id)}
                 onOpenMessages={handleOpenMessages}
                 onOpenPlanDate={handleOpenPlanDate}
@@ -225,6 +226,17 @@ export default function App() {
               <SocialView
                 currentUser={currentUser}
                 onUserRefresh={refreshMe}
+                onNavigateMarketplace={() => setActiveTab('marketplace')}
+              />
+            )}
+            {activeTab === 'ai' && (
+              <AiAssistantView
+                currentUser={currentUser}
+                onApplyVideoFilter={(query, memberIds, reasonMap) => {
+                  setAiFilter({ query, memberIds, reasonMap });
+                  setActiveTab('discover');
+                }}
+                onOpenProfile={(id) => setProfileModalId(id)}
                 onNavigateMarketplace={() => setActiveTab('marketplace')}
               />
             )}
@@ -246,19 +258,21 @@ export default function App() {
         )}
       </main>
 
-      {/* Desktop Quiet Footer */}
-      <footer className="hidden md:block border-t border-white/10 py-5 text-xs text-zinc-500">
-        <div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4">
-          <span>Vibes · Video-First 18+ Dating, Social Discovery & Experiences</span>
-          <span>POPIA Compliant · Text-Only Private Messaging · Fictional Preview Profiles Marked</span>
-        </div>
-      </footer>
+      {/* Desktop Quiet Footer (hidden on full-bleed ChatGPT AI Assistant view) */}
+      {activeTab !== 'ai' && (
+        <footer className="hidden md:block border-t border-white/10 py-5 text-xs text-zinc-500">
+          <div className="max-w-7xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4">
+            <span>Vibes · Video-First 18+ Dating, Social Discovery & Experiences</span>
+            <span>POPIA Compliant · Text-Only Private Messaging · Fictional Preview Profiles Marked</span>
+          </div>
+        </footer>
+      )}
 
       {/* Mobile Fixed 5-Tab Bottom Bar (< 15% aggregate sticky height) */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe bg-[#09090B]/95 backdrop-blur-md border-t border-white/10 grid grid-cols-5 items-center">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const active = item.id === 'ai' ? aiPopupOpen : activeTab === item.id;
+          const active = activeTab === item.id;
           return (
             <button
               key={item.id}
@@ -276,18 +290,6 @@ export default function App() {
       </nav>
 
       <OfflineIndicator />
-
-      {/* AI Discovery Popup */}
-      <AiPopupModal
-        open={aiPopupOpen}
-        onClose={() => setAiPopupOpen(false)}
-        onApplyVideoFilter={(query, memberIds, reasonMap) => {
-          setAiFilter({ query, memberIds, reasonMap });
-          setActiveTab('discover');
-        }}
-        onOpenProfile={(id) => setProfileModalId(id)}
-        onNavigateMarketplace={() => setActiveTab('marketplace')}
-      />
 
       {/* Full Creator Video Profile Modal */}
       {currentUser && (

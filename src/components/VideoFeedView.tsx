@@ -91,15 +91,35 @@ export function VideoFeedView({
     [items.length]
   );
 
-  // Sync activeIndex as user swipes / scrolls natively through snap points
-  function handleScroll() {
+  // Observe settled slide without triggering React re-renders mid-swipe
+  useEffect(() => {
     const container = scrollerRef.current;
-    if (!container || container.clientHeight === 0) return;
-    const idx = Math.round(container.scrollTop / container.clientHeight);
-    if (idx !== activeIndex && idx >= 0 && idx < items.length) {
-      setActiveIndex(idx);
-    }
-  }
+    if (!container || items.length === 0) return;
+
+    const slides = Array.from(container.querySelectorAll<HTMLElement>('[data-reel-index]'));
+    if (slides.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+            const idxAttr = entry.target.getAttribute('data-reel-index');
+            const idx = idxAttr ? Number(idxAttr) : 0;
+            if (!Number.isNaN(idx)) {
+              setActiveIndex((prev) => {
+                if (prev !== idx) triggerHaptic('light');
+                return idx;
+              });
+            }
+          }
+        }
+      },
+      { root: container, threshold: 0.65 }
+    );
+
+    for (const slide of slides) observer.observe(slide);
+    return () => observer.disconnect();
+  }, [items]);
 
   // Keyboard arrow navigation
   useEffect(() => {
@@ -276,8 +296,7 @@ export function VideoFeedView({
         <div className="flex items-center justify-center gap-4 -mx-4 sm:mx-0">
           <div
             ref={scrollerRef}
-            onScroll={handleScroll}
-            className="w-full sm:max-w-[440px] h-[calc(100dvh-11.5rem)] sm:h-[75dvh] min-h-[480px] sm:min-h-[540px] max-h-[780px] overflow-y-auto snap-y snap-mandatory no-scrollbar sm:rounded-3xl border-y sm:border border-white/15 bg-[#09090B]"
+            className="w-full sm:max-w-[440px] h-[calc(100dvh-11rem)] sm:h-[75dvh] min-h-[360px] sm:min-h-[540px] max-h-[780px] overflow-y-auto overscroll-y-contain touch-pan-y snap-y snap-mandatory no-scrollbar sm:rounded-3xl sm:border sm:border-white/15 bg-[#09090B]"
           >
             {items.map((item, idx) => {
               const isLiked = item.video.likeUserIds.includes(currentUser.id);
@@ -286,7 +305,11 @@ export function VideoFeedView({
               const isActive = idx === activeIndex;
 
               return (
-                <div key={item.video.id} className="relative w-full h-full snap-start snap-always shrink-0 overflow-hidden">
+                <div
+                  key={item.video.id}
+                  data-reel-index={idx}
+                  className="relative w-full h-full snap-start snap-always shrink-0 overflow-hidden"
+                >
                   <ReelVideoPlayer
                     video={item.video}
                     authorName={item.author.displayName}
